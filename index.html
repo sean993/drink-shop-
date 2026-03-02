@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>真好喝 飲料線上點</title>
+    <!-- 引入 Tailwind CSS (美化樣式) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 和 Babel (核心運作) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    </style>
+</head>
+<body class="bg-amber-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- 定義圖示組件 (SVG) ---
+        // 手動定義圖示，確保單一檔案執行時畫面不會空白
+        const Icon = ({ path, className, size = 24 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                <path d={path} />
+            </svg>
+        );
+        
+        const Icons = {
+            Coffee: (props) => <Icon {...props} path="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3" />,
+            ShoppingCart: (props) => <Icon {...props} path="M9 21h.01M20 21h.01M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />,
+            User: (props) => <Icon {...props} path="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />,
+            Smartphone: (props) => <Icon {...props} path="M5 12h14M12 5l7 7-7 7" />, 
+            Lock: (props) => <Icon {...props} path="M19 11H5m14 0a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2m14 0V9a7 7 0 0 0-14 0v2" />,
+            KeyRound: (props) => <Icon {...props} path="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z M15.5 7.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0" />,
+            LogOut: (props) => <Icon {...props} path="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
+            Plus: (props) => <Icon {...props} path="M12 5v14M5 12h14" />,
+            Minus: (props) => <Icon {...props} path="M5 12h14" />,
+            Trash2: (props) => <Icon {...props} path="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />,
+            CheckCircle: (props) => <Icon {...props} path="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3" />,
+            X: (props) => <Icon {...props} path="M18 6L6 18M6 6l12 12" />,
+            TrendingUp: (props) => <Icon {...props} path="M23 6l-9.5 9.5-5-5L1 18" />,
+            List: (props) => <Icon {...props} path="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
+            Clock: (props) => <Icon {...props} path="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" />,
+            MapPin: (props) => <Icon {...props} path="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />,
+            Phone: (props) => <Icon {...props} path="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />,
+            Store: (props) => <Icon {...props} path="M3 3v18h18V3H3z M9 9h6v6H9z" />, 
+            Search: (props) => <Icon {...props} path="M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z" />,
+            Filter: (props) => <Icon {...props} path="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />,
+            Bike: (props) => <Icon {...props} path="M5.5 17a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm13 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M15 6h5v5M12 6V4H6v2" />, 
+            Package: (props) => <Icon {...props} path="M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />,
+            Loader2: (props) => <Icon {...props} className={props.className} path="M21 12a9 9 0 1 1-6.219-8.56" />,
+            CreditCard: (props) => <Icon {...props} path="M1 4h22v16H1zM1 10h22" />,
+            Banknote: (props) => <Icon {...props} path="M12 2v20M2 12h20M2 7h20v10H2z" />,
+        };
+
+        const STORE_INFO = {
+            name: "真好喝 飲料線上點",
+            phone: "02-2345-6789",
+            address: "台北市信義區飲料路一段100號",
+            hours: "週一至週日 09:10 - 22:00"
+        };
+
+        const CATEGORIES = [
+            { id: 'all', name: '所有飲品' },
+            { id: 'tea', name: '原茶系列' },
+            { id: 'milk', name: '香醇奶茶' },
+            { id: 'fruit', name: '鮮果特調' },
+            { id: 'coffee', name: '職人咖啡' },
+        ];
+
+        const MENU_ITEMS = [
+            { id: 1, name: '高山金萱', price: 35, category: 'tea', desc: '台灣高山茶，回甘不澀', image: '🍵' },
+            { id: 2, name: '錫蘭紅茶', price: 30, category: 'tea', desc: '斯里蘭卡進口，茶味濃厚', image: '☕' },
+            { id: 3, name: '茉莉綠茶', price: 30, category: 'tea', desc: '清新茉莉花香', image: '🌿' },
+            { id: 4, name: '珍珠奶茶', price: 55, category: 'milk', desc: 'Q彈珍珠 + 香濃奶茶', image: '🧋' },
+            { id: 5, name: '鮮奶茶', price: 60, category: 'milk', desc: '使用小農鮮乳', image: '🥛' },
+            { id: 6, name: '鐵觀音奶茶', price: 50, category: 'milk', desc: '重烘焙茶香', image: '🥤' },
+            { id: 7, name: '翡翠檸檬', price: 50, category: 'fruit', desc: '新鮮檸檬原汁', image: '🍋' },
+            { id: 8, name: '百香雙響炮', price: 60, category: 'fruit', desc: '百香果+椰果 口感豐富', image: '🍹' },
+            { id: 9, name: '葡萄柚綠茶', price: 65, category: 'fruit', desc: '吃得到果肉', image: '🍊' },
+            { id: 10, name: '經典美式', price: 45, category: 'coffee', desc: '深焙豆，提神首選', image: '☕' },
+            { id: 11, name: '拿鐵咖啡', price: 65, category: 'coffee', desc: '濃縮咖啡+鮮奶', image: '🥛' },
+            { id: 12, name: '西西里咖啡', price: 70, category: 'coffee', desc: '檸檬氣泡咖啡', image: '🧊' },
+        ];
+
+        const SUGAR_OPTIONS = ['正常糖', '少糖', '半糖', '微糖', '無糖'];
+        const ICE_OPTIONS = ['正常冰', '少冰', '微冰', '去冰', '溫', '熱'];
+        const TOPPING_OPTIONS = [{ name: '珍珠', price: 10 }, { name: '椰果', price: 10 }, { name: '布丁', price: 15 }, { name: '仙草', price: 10 }];
+
+        function App() {
+            // 解構圖示，方便使用
+            const { ShoppingCart, Coffee, User, LogOut, TrendingUp, List, Plus, Minus, Trash2, CheckCircle, Smartphone, CreditCard, Banknote, Loader2, X, Lock, MapPin, KeyRound, Filter, Clock, Phone, History, Search, Store, Bike, Package } = Icons;
+
+            const [view, setView] = useState('login');
+            const [user, setUser] = useState(null);
+            const [cart, setCart] = useState([]);
+            const [orders, setOrders] = useState([]);
+            const [isCartOpen, setIsCartOpen] = useState(false);
+            const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
+            const [activeCategory, setActiveCategory] = useState('all');
+            const [sortOrder, setSortOrder] = useState('default');
+            const [toast, setToast] = useState(null);
+            const [isProcessing, setIsProcessing] = useState(false);
+            const [processStep, setProcessStep] = useState('');
+            const [activeOrder, setActiveOrder] = useState(null);
+            const [deliveryStatus, setDeliveryStatus] = useState(0);
+            const [customizingItem, setCustomizingItem] = useState(null);
+            const [customSugar, setCustomSugar] = useState('正常糖');
+            const [customIce, setCustomIce] = useState('正常冰');
+            const [customToppings, setCustomToppings] = useState([]);
+            const [searchPhone, setSearchPhone] = useState('');
+            const [historyResults, setHistoryResults] = useState([]);
+            const [orderType, setOrderType] = useState('pickup');
+            const [paymentMethod, setPaymentMethod] = useState('cash');
+            const [address, setAddress] = useState('');
+            const [cardInfo, setCardInfo] = useState({ number: '', expiry: '', cvv: '' });
+
+            useEffect(() => {
+                const saved = localStorage.getItem('beverage_shop_orders_v6');
+                if (saved) setOrders(JSON.parse(saved));
+            }, []);
+
+            // 更新訂單狀態的函數，確保後台看得到
+            const updateOrderStatus = (id, status) => {
+                setOrders(prevOrders => {
+                    const newOrders = prevOrders.map(o => o.id === id ? { ...o, status: status } : o);
+                    localStorage.setItem('beverage_shop_orders_v6', JSON.stringify(newOrders));
+                    return newOrders;
+                });
+            };
+
+            useEffect(() => {
+                if (view === 'tracking' && activeOrder?.type === 'delivery') {
+                    setDeliveryStatus(0);
+                    // 初始狀態：準備中
+                    // 3秒後：配送中
+                    const t1 = setTimeout(() => {
+                        setDeliveryStatus(1);
+                        updateOrderStatus(activeOrder.id, 'delivering');
+                    }, 3000);
+                    // 8秒後：已送達
+                    const t2 = setTimeout(() => {
+                        setDeliveryStatus(2);
+                        updateOrderStatus(activeOrder.id, 'arrived');
+                    }, 8000);
+                    // 10秒後：跳轉
+                    const t3 = setTimeout(() => handleFinishTracking(), 10000);
+                    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+                }
+            }, [view, activeOrder]);
+
+            const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2000); };
+
+            const getDisplayItems = () => {
+                let items = activeCategory === 'all' ? [...MENU_ITEMS] : MENU_ITEMS.filter(i => i.category === activeCategory);
+                if (sortOrder === 'asc') items.sort((a, b) => a.price - b.price);
+                if (sortOrder === 'desc') items.sort((a, b) => b.price - a.price);
+                return items;
+            };
+
+            const handleCustomerLogin = (e) => {
+                e.preventDefault();
+                const phone = e.target.phone.value;
+                const name = e.target.name.value;
+                if (!/^\d{10}$/.test(phone)) return alert('手機號碼格式錯誤！請輸入 10 碼數字。');
+                setUser({ name: name || '顧客', phone, role: 'customer' });
+                setView('menu');
+            };
+
+            const handleAdminLogin = (e) => {
+                e.preventDefault();
+                if (e.target.password.value === 'admin888') {
+                    setUser({ name: '店長', phone: 'admin', role: 'admin' });
+                    setView('admin');
+                    setIsAdminLoginOpen(false);
+                } else {
+                    alert('密碼錯誤');
+                }
+            };
+
+            const handleLogout = () => { setUser(null); setView('login'); setCart([]); };
+
+            const openCustomization = (item) => { setCustomizingItem(item); setCustomSugar('正常糖'); setCustomIce('正常冰'); setCustomToppings([]); };
+            const toggleTopping = (t) => setCustomToppings(prev => prev.find(x => x.name === t.name) ? prev.filter(x => x.name !== t.name) : [...prev, t]);
+            
+            const confirmAddToCart = () => {
+                if (!customizingItem) return;
+                const price = customizingItem.price + customToppings.reduce((a, b) => a + b.price, 0);
+                const item = { ...customizingItem, cartId: Date.now(), price, sugar: customSugar, ice: customIce, toppings: customToppings.map(t => t.name).join(', '), qty: 1 };
+                setCart(prev => [...prev, item]);
+                showToast(`已加入：${customizingItem.name}`);
+                setCustomizingItem(null);
+            };
+
+            const removeFromCart = (id) => setCart(prev => prev.filter(i => i.cartId !== id));
+            const cartTotal = cart.reduce((a, b) => a + b.price * b.qty, 0);
+
+            const handleSearchHistory = () => {
+                if (!/^\d{10}$/.test(searchPhone)) return alert('請輸入正確手機號碼');
+                const res = orders.filter(o => o.user.phone === searchPhone).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                setHistoryResults(res);
+                setView('history');
+            };
+
+            // --- 修正後的卡號處理函式 ---
+            const handleCardNumberChange = (e) => {
+                const val = e.target.value.replace(/\D/g, '').slice(0, 16);
+                setCardInfo(prev => ({ ...prev, number: val }));
+            };
+
+            // --- 修正後的日期處理函式 ---
+            const handleExpiryChange = (e) => {
+                let val = e.target.value.replace(/\D/g, ''); // 只留數字
+                if (val.length >= 2) {
+                    let month = parseInt(val.slice(0, 2));
+                    // 限制月份 01-12
+                    if (month > 12) month = 12;
+                    if (month === 0) month = 1;
+                    
+                    // 自動加斜線
+                    const monthStr = month.toString().padStart(2, '0');
+                    val = monthStr + (val.length > 2 ? '/' + val.slice(2, 4) : '');
+                }
+                setCardInfo(prev => ({ ...prev, expiry: val }));
+            };
+
+            const handleCheckout = () => {
+                if (orderType === 'delivery' && !address) return alert('請輸入地址');
+                if (paymentMethod === 'card') {
+                    const { number, expiry, cvv } = cardInfo;
+                    let validDate = false;
+                    // 檢查日期格式
+                    if (expiry && expiry.length === 5 && expiry.includes('/')) {
+                        const [m, y] = expiry.split('/');
+                        if (parseInt(m) <= 12 && y.length === 2) validDate = true;
+                    }
+                    if (!/^\d{16}$/.test(number) || !/^\d{3}$/.test(cvv) || !validDate) return alert('卡片錯誤 (檢查卡號16碼/效期MM/YY)');
+                }
+                setIsProcessing(true);
+                setProcessStep('訂單建立中...');
+                setTimeout(() => {
+                    setProcessStep(paymentMethod === 'card' ? '連線銀行...' : '確認庫存...');
+                    setTimeout(() => {
+                        if (paymentMethod === 'card') setProcessStep('授權成功');
+                        setTimeout(() => {
+                            const now = new Date();
+                            const newOrder = {
+                                id: `ORD-${Math.floor(Math.random() * 8999) + 1000}`,
+                                user, items: cart, total: cartTotal, type: orderType,
+                                address: orderType === 'delivery' ? address : '門市自取',
+                                payment: paymentMethod === 'cash' ? '現場付款' : '線上刷卡',
+                                status: 'preparing', 
+                                createdAt: now.toISOString(),
+                                timeDisplay: now.toLocaleString('zh-TW', { hour12: false })
+                            };
+                            const newOrders = [newOrder, ...orders];
+                            setOrders(newOrders);
+                            localStorage.setItem('beverage_shop_orders_v6', JSON.stringify(newOrders));
+                            setIsProcessing(false); setCart([]); setIsCartOpen(false);
+                            setActiveOrder(newOrder); setView('tracking');
+                        }, 1000);
+                    }, 1500);
+                }, 1500);
+            };
+
+            const handleFinishTracking = () => {
+                alert('謝謝光臨！');
+                setPaymentMethod('cash'); setOrderType('pickup'); setAddress(''); setCardInfo({ number: '', expiry: '', cvv: '' });
+                setUser(null); setActiveOrder(null); setView('login');
+            };
+
+            // Views
+            if (view === 'login') return (
+                <div className="min-h-screen flex items-center justify-center p-4 relative">
+                    <div className="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden border border-orange-100 relative">
+                        <div className="bg-orange-600 p-8 text-center">
+                            <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow"><Icons.Coffee className="text-orange-600" size={40}/></div>
+                            <h1 className="text-2xl font-bold text-white">{STORE_INFO.name}</h1>
+                        </div>
+                        <form onSubmit={handleCustomerLogin} className="p-8 space-y-4">
+                            <div><label className="block text-sm font-bold text-gray-700">手機號碼</label><input name="phone" type="tel" maxLength="10" placeholder="10碼數字" className="w-full p-3 border rounded-xl outline-none bg-gray-50" required /></div>
+                            <div><label className="block text-sm font-bold text-gray-700">稱呼</label><input name="name" type="text" placeholder="選填" className="w-full p-3 border rounded-xl outline-none bg-gray-50" /></div>
+                            <button className="w-full bg-orange-600 text-white font-bold py-3 rounded-xl shadow hover:bg-orange-700">開始點餐</button>
+                            <div className="pt-4 border-t flex gap-2">
+                                <input type="tel" maxLength="10" value={searchPhone} onChange={e => setSearchPhone(e.target.value)} placeholder="輸入手機查訂單" className="flex-1 p-2 border rounded-lg text-sm" />
+                                <button type="button" onClick={handleSearchHistory} className="bg-slate-700 text-white px-4 rounded-lg text-sm">查詢</button>
+                            </div>
+                        </form>
+                        <button onClick={() => setIsAdminLoginOpen(true)} className="absolute bottom-2 right-2 text-gray-300 hover:text-gray-500"><Icons.Lock size={14}/></button>
+                        {isAdminLoginOpen && (
+                            <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+                                <div className="bg-white p-6 rounded-2xl w-80">
+                                    <h3 className="font-bold text-lg mb-4">員工登入</h3>
+                                    <form onSubmit={handleAdminLogin}>
+                                        <input type="password" name="password" placeholder="密碼" className="w-full p-3 border rounded-xl mb-4" autoFocus />
+                                        <div className="flex gap-2"><button type="button" onClick={() => setIsAdminLoginOpen(false)} className="flex-1 py-2 bg-gray-100 rounded text-gray-600">取消</button><button className="flex-1 py-2 bg-slate-800 text-white rounded">登入</button></div>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+
+            if (view === 'tracking' && activeOrder) return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-6">
+                    <div className="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden border border-amber-100 animate-in zoom-in">
+                        <div className="bg-green-500 p-8 text-center text-white"><Icons.CheckCircle size={64} className="mx-auto mb-4 animate-bounce" /><h2 className="text-2xl font-bold">訂單已接收</h2></div>
+                        <div className="p-8 space-y-6 text-center">
+                            <div><p className="text-gray-400 text-xs">訂單編號</p><div className="text-5xl font-mono font-bold text-slate-800">{activeOrder.id}</div></div>
+                            {activeOrder.type === 'delivery' ? (
+                                <div className="space-y-4">
+                                    <div className="h-2 bg-gray-100 rounded-full overflow-hidden"><div className="h-full bg-orange-500 transition-all duration-1000" style={{ width: deliveryStatus === 0 ? '10%' : deliveryStatus === 1 ? '60%' : '100%' }}></div></div>
+                                    <div className="flex justify-between text-xs font-bold text-gray-400"><span className={deliveryStatus>=0?'text-orange-600':''}>準備中</span><span className={deliveryStatus>=1?'text-orange-600':''}>配送中</span><span className={deliveryStatus>=2?'text-green-600':''}>已送達</span></div>
+                                    <div className="text-center py-4 bg-orange-50 rounded-xl text-orange-800 font-bold">{deliveryStatus === 0 ? '製作中...' : deliveryStatus === 1 ? '外送員趕路中...' : '餐點已抵達！'}</div>
+                                </div>
+                            ) : <div className="text-center py-6 bg-blue-50 rounded-xl text-blue-800 font-bold">門市自取<p className="text-sm font-normal mt-1">請憑號取餐</p></div>}
+                            <button onClick={handleFinishTracking} className={`w-full py-4 rounded-xl font-bold text-white shadow ${deliveryStatus === 2 || activeOrder.type !== 'delivery' ? 'bg-slate-800' : 'bg-gray-300'}`}>{activeOrder.type === 'delivery' && deliveryStatus < 2 ? '請稍候...' : '完成訂單'}</button>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            if (view === 'history') return (
+                <div className="min-h-screen bg-slate-100 flex flex-col">
+                    <div className="bg-white p-4 sticky top-0 shadow flex gap-2 z-10"><button onClick={() => setView('login')}><Icons.X /></button><h2 className="font-bold">歷史訂單</h2></div>
+                    <div className="p-4 flex-1 space-y-4">
+                        {historyResults.length === 0 ? <div className="text-center text-gray-400 mt-10">查無訂單</div> : historyResults.map(o => (
+                            <div key={o.id} className="bg-white p-4 rounded-xl shadow-sm border"><div className="flex justify-between mb-2 border-b pb-2"><span className="font-bold text-orange-600">{o.id}</span><span className="text-xs text-gray-400">{o.timeDisplay}</span></div><div className="text-sm">{o.items.map((i, idx) => <div key={idx}>{i.name} ({i.sugar}/{i.ice})</div>)}</div><div className="text-right font-bold mt-2">${o.total}</div></div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            if (view === 'menu') return (
+                <div className="min-h-screen flex flex-col relative">
+                    <div className="bg-white sticky top-0 z-20 shadow-sm px-4 py-3 flex justify-between items-center">
+                        <div className="font-bold text-lg text-orange-600">{STORE_INFO.name}</div>
+                        <div className="flex gap-2">
+                            <button onClick={() => setIsCartOpen(true)} className="relative bg-orange-100 p-2 rounded-full text-orange-600"><Icons.ShoppingCart size={20}/>{cart.length > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 flex items-center justify-center rounded-full font-bold">{cart.length}</span>}</button>
+                            <button onClick={() => setView('login')} className="bg-gray-100 p-2 rounded-full"><Icons.LogOut size={20}/></button>
+                        </div>
+                    </div>
+                    <div className="bg-white border-b px-4 py-2 space-y-2 sticky top-[60px] z-10">
+                        <div className="flex justify-end gap-2 text-xs"><button onClick={() => setSortOrder('asc')} className="border px-2 rounded">低到高</button><button onClick={() => setSortOrder('desc')} className="border px-2 rounded">高到低</button></div>
+                        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">{CATEGORIES.map(c => <button key={c.id} onClick={() => setActiveCategory(c.id)} className={`whitespace-nowrap px-4 py-1 rounded-full text-sm font-bold ${activeCategory===c.id?'bg-orange-600 text-white':'bg-gray-100'}`}>{c.name}</button>)}</div>
+                    </div>
+                    <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 pb-20">
+                        {getDisplayItems().map(item => (
+                            <div key={item.id} className="bg-white p-4 rounded-2xl shadow-sm border flex gap-4 items-center">
+                                <div className="text-4xl bg-amber-50 w-16 h-16 rounded-xl flex items-center justify-center">{item.image}</div>
+                                <div className="flex-1">
+                                    <h3 className="font-bold">{item.name}</h3><p className="text-xs text-gray-400">{item.desc}</p>
+                                    <div className="flex justify-between items-end mt-2"><span className="font-bold text-orange-600">${item.price}</span><button onClick={() => openCustomization(item)} className="bg-slate-800 text-white px-3 py-1 rounded text-sm">選擇</button></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    {/* 店家資訊 Footer */}
+                    <div className="bg-slate-800 text-slate-400 py-6 px-4 text-xs">
+                        <div className="flex gap-2 items-center mb-2"><Icons.Store size={14} className="text-orange-500"/><span className="text-white font-bold">{STORE_INFO.name}</span></div>
+                        <p>{STORE_INFO.phone}</p><p>{STORE_INFO.address}</p><p>{STORE_INFO.hours}</p>
+                    </div>
+
+                    {customizingItem && (
+                        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+                            <div className="bg-white w-full max-w-sm rounded-2xl overflow-hidden animate-in zoom-in">
+                                <div className="p-4 border-b flex justify-between"><h3 className="font-bold">{customizingItem.name}</h3><button onClick={() => setCustomizingItem(null)}><Icons.X/></button></div>
+                                <div className="p-4 space-y-4 max-h-[50vh] overflow-y-auto">
+                                    <div><p className="text-sm font-bold mb-2">甜度</p><div className="flex flex-wrap gap-2">{SUGAR_OPTIONS.map(o=><button key={o} onClick={()=>setCustomSugar(o)} className={`px-3 py-1 rounded text-sm border ${customSugar===o?'bg-orange-600 text-white':'bg-white'}`}>{o}</button>)}</div></div>
+                                    <div><p className="text-sm font-bold mb-2">冰塊</p><div className="flex flex-wrap gap-2">{ICE_OPTIONS.map(o=><button key={o} onClick={()=>setCustomIce(o)} className={`px-3 py-1 rounded text-sm border ${customIce===o?'bg-blue-500 text-white':'bg-white'}`}>{o}</button>)}</div></div>
+                                    <div><p className="text-sm font-bold mb-2">加料</p><div className="flex flex-wrap gap-2">{TOPPING_OPTIONS.map(t=><button key={t.name} onClick={()=>toggleTopping(t)} className={`px-3 py-1 rounded text-sm border ${customToppings.find(x=>x.name===t.name)?'bg-yellow-500 text-white':'bg-white'}`}>{t.name} +${t.price}</button>)}</div></div>
+                                </div>
+                                <div className="p-4 border-t"><button onClick={confirmAddToCart} className="w-full bg-slate-800 text-white py-3 rounded font-bold">加入購物車</button></div>
+                            </div>
+                        </div>
+                    )}
+
+                    {isCartOpen && (
+                        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60">
+                            <div className="bg-white w-full max-w-md rounded-t-2xl max-h-[90vh] flex flex-col">
+                                <div className="p-4 border-b flex justify-between"><h2 className="font-bold flex gap-2"><Icons.ShoppingCart/> 結帳</h2><button onClick={() => setIsCartOpen(false)}><Icons.X/></button></div>
+                                <div className="p-4 flex-1 overflow-y-auto space-y-4">
+                                    {cart.map(i => <div key={i.cartId} className="flex justify-between items-start border p-2 rounded"><div><div className="font-bold">{i.name}</div><div className="text-xs text-gray-500">{i.sugar}/{i.ice} {i.toppings}</div><div className="text-xs">${i.price}</div></div><button onClick={() => removeFromCart(i.cartId)} className="text-red-400"><Icons.Trash2 size={16}/></button></div>)}
+                                    {cart.length > 0 && (
+                                        <div className="space-y-4 pt-4 border-t">
+                                            <div>
+                                                <p className="text-xs font-bold text-gray-400 mb-2">取餐方式</p>
+                                                <div className="grid grid-cols-2 gap-2"><button onClick={() => setOrderType('pickup')} className={`py-2 border rounded ${orderType==='pickup'?'bg-orange-100 border-orange-500':''}`}>自取</button><button onClick={() => setOrderType('delivery')} className={`py-2 border rounded ${orderType==='delivery'?'bg-orange-100 border-orange-500':''}`}>外送</button></div>
+                                                {orderType === 'delivery' && <input type="text" value={address} onChange={e=>setAddress(e.target.value)} placeholder="輸入外送地址" className="w-full mt-2 p-2 border rounded text-sm"/>}
+                                            </div>
+                                            <div>
+                                                <p className="text-xs font-bold text-gray-400 mb-2">付款方式</p>
+                                                <div className="grid grid-cols-2 gap-2"><button onClick={() => setPaymentMethod('cash')} className={`py-2 border rounded ${paymentMethod==='cash'?'bg-green-100 border-green-500':''}`}>現金</button><button onClick={() => setPaymentMethod('card')} className={`py-2 border rounded ${paymentMethod==='card'?'bg-blue-100 border-blue-500':''}`}>刷卡</button></div>
+                                                {paymentMethod === 'card' && (
+                                                    <div className="mt-2 space-y-2 bg-gray-50 p-2 rounded">
+                                                        <input type="text" placeholder="卡號16碼" maxLength="16" value={cardInfo.number} onChange={handleCardNumberChange} className="w-full p-2 border rounded text-sm"/>
+                                                        <div className="flex gap-2"><input type="text" placeholder="MM/YY" maxLength="5" value={cardInfo.expiry} onChange={handleExpiryChange} className="w-1/2 p-2 border rounded text-sm"/><input type="text" placeholder="CVV" maxLength="3" value={cardInfo.cvv} onChange={e=>setCardInfo(prev=>({...prev, cvv: e.target.value}))} className="w-1/2 p-2 border rounded text-sm"/></div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                {cart.length > 0 && <div className="p-4 border-t"><div className="flex justify-between font-bold mb-4"><span>總計</span><span>${cartTotal}</span></div><button onClick={handleCheckout} className="w-full bg-orange-600 text-white py-3 rounded font-bold">確認結帳</button></div>}
+                            </div>
+                        </div>
+                    )}
+                    {isProcessing && <div className="fixed inset-0 z-[60] bg-black/80 flex flex-col items-center justify-center text-white"><Icons.Loader2 size={48} className="animate-spin mb-4"/><p>{processStep}</p></div>}
+                    {toast && <div className="fixed bottom-20 right-4 bg-slate-800 text-white px-4 py-2 rounded shadow flex gap-2"><Icons.CheckCircle size={16}/>{toast}</div>}
+                </div>
+            );
+
+            // Admin View
+            if (view === 'admin') return (
+                <div className="min-h-screen bg-slate-900 text-white flex flex-col">
+                    <div className="p-4 border-b border-slate-700 flex justify-between"><h2 className="font-bold flex gap-2"><Icons.TrendingUp/> 老闆後台</h2><button onClick={() => setView('login')} className="text-sm bg-slate-700 px-3 py-1 rounded">登出</button></div>
+                    <div className="p-4 flex-1 overflow-auto">
+                        <div className="bg-slate-800 rounded-xl overflow-hidden">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-700 text-slate-400"><tr><th className="p-3">單號/狀態</th><th className="p-3">顧客資料</th><th className="p-3">訂購內容</th><th className="p-3">金額</th></tr></thead>
+                                <tbody>
+                                    {orders.map(o => (
+                                        <tr key={o.id} className="border-b border-slate-700">
+                                            <td className="p-3">
+                                                <span className="font-mono text-orange-400 block">{o.id}</span>
+                                                <span className={`text-xs px-2 py-0.5 rounded ${o.type==='delivery'?'bg-purple-900 text-purple-200':'bg-gray-700 text-gray-300'}`}>{o.type==='delivery'?'外送':'自取'}</span>
+                                                {o.type === 'delivery' && (
+                                                    <div className={`text-xs mt-1 font-bold ${o.status==='arrived'?'text-green-400':o.status==='delivering'?'text-orange-400':'text-slate-400'}`}>
+                                                        {o.status === 'arrived' ? '已送達' : o.status === 'delivering' ? '配送中' : '準備中'}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td className="p-3">
+                                                <div className="font-bold">{o.user.name}</div>
+                                                <div className="text-slate-400 text-xs">{o.user.phone}</div>
+                                                {o.type==='delivery' && <div className="text-slate-500 text-xs mt-1 flex items-center gap-1"><Icons.MapPin size={10}/>{o.address}</div>}
+                                            </td>
+                                            <td className="p-3">
+                                                {o.items.map((i, idx) => (
+                                                    <div key={idx} className="mb-1">
+                                                        {i.name} <span className="text-xs text-slate-500">({i.sugar}/{i.ice})</span>
+                                                    </div>
+                                                ))}
+                                            </td>
+                                            <td className="p-3 text-green-400 font-bold">${o.total}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            );
+            return null;
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
